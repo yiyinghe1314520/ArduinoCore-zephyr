@@ -15,30 +15,15 @@
 Rtc::~Rtc() {
 }
 
-bool Rtc::setYear(int year) {
-	if (year < 1970 || year > 2100) {
+bool Rtc::setField(int value, int minVal, int maxVal, int fieldIdx) {
+	if (value < minVal || value > maxVal) {
 		return false;
 	}
-	int currentYear, month, day, hour, minute, second;
-	int retVal = getTime(currentYear, month, day, hour, minute, second);
+	int fields[6];
+	int retVal = getTime(fields[0], fields[1], fields[2], fields[3], fields[4], fields[5]);
 	if (retVal == 0) {
-		retVal = setTime(year, month, day, hour, minute, second);
-		if (retVal == 0u) {
-			return true;
-		}
-	}
-
-	return false;
-}
-
-bool Rtc::setMonthOfYear(int month) {
-	if (month < 1 || month > 12) {
-		return false;
-	}
-	int year, currentMonth, day, hour, minute, second;
-	int retVal = getTime(year, currentMonth, day, hour, minute, second);
-	if (retVal == 0) {
-		retVal = setTime(year, month, day, hour, minute, second);
+		fields[fieldIdx] = value;
+		retVal = setTime(fields[0], fields[1], fields[2], fields[3], fields[4], fields[5]);
 		if (retVal == 0u) {
 			return true;
 		}
@@ -46,119 +31,28 @@ bool Rtc::setMonthOfYear(int month) {
 	return false;
 }
 
-bool Rtc::setDayOfMonth(int day) {
-	if (day < 1 || day > 31) {
-		return false;
-	}
-	int year, month, currentDay, hour, minute, second;
-	int retVal = getTime(year, month, currentDay, hour, minute, second);
+int Rtc::getField(int fieldIdx) {
+	int fields[6];
+	int retVal = getTime(fields[0], fields[1], fields[2], fields[3], fields[4], fields[5]);
 	if (retVal == 0) {
-		retVal = setTime(year, month, day, hour, minute, second);
-		if (retVal == 0u) {
-			return true;
-		}
-	}
-	return false;
-}
-
-bool Rtc::setHour(int hour) {
-	if (hour < 0 || hour > 23) {
-		return false;
-	}
-	int year, month, day, currentHour, minute, second;
-	int retVal = getTime(year, month, day, currentHour, minute, second);
-	if (retVal == 0) {
-		retVal = setTime(year, month, day, hour, minute, second);
-		if (retVal == 0u) {
-			return true;
-		}
-	}
-	return false;
-}
-
-bool Rtc::setMinute(int minute) {
-	if (minute < 0 || minute > 59) {
-		return false;
-	}
-	int year, month, day, hour, currentMinute, second;
-	int retVal = getTime(year, month, day, hour, currentMinute, second);
-	if (retVal == 0) {
-		retVal = setTime(year, month, day, hour, minute, second);
-		if (retVal == 0u) {
-			return true;
-		}
-	}
-	return false;
-}
-
-bool Rtc::setSecond(int second) {
-	if (second < 0 || second > 59) {
-		return false;
-	}
-	int year, month, day, hour, minute, currentSecond;
-	int retVal = getTime(year, month, day, hour, minute, currentSecond);
-	if (retVal == 0) {
-		retVal = setTime(year, month, day, hour, minute, second);
-		if (retVal == 0u) {
-			return true;
-		}
-	}
-	return false;
-}
-
-int Rtc::getYear() {
-	int year, month, day, hour, minute, second;
-	int retVal = getTime(year, month, day, hour, minute, second);
-	if (retVal == 0) {
-		return year;
+		return fields[fieldIdx];
 	}
 	return -1;
 }
 
-int Rtc::getMonth() {
-	int year, month, day, hour, minute, second;
-	int retVal = getTime(year, month, day, hour, minute, second);
-	if (retVal == 0) {
-		return month;
-	}
-	return -1;
-}
+bool Rtc::setYear(int year)          { return setField(year, 1970, 2100, 0); }
+bool Rtc::setMonthOfYear(int month)  { return setField(month, 1, 12, 1); }
+bool Rtc::setDayOfMonth(int day)     { return setField(day, 1, 31, 2); }
+bool Rtc::setHour(int hour)          { return setField(hour, 0, 23, 3); }
+bool Rtc::setMinute(int minute)      { return setField(minute, 0, 59, 4); }
+bool Rtc::setSecond(int second)      { return setField(second, 0, 59, 5); }
 
-int Rtc::getDayOfMonth() {
-	int year, month, day, hour, minute, second;
-	int retVal = getTime(year, month, day, hour, minute, second);
-	if (retVal == 0) {
-		return day;
-	}
-	return -1;
-}
-
-int Rtc::getHour() {
-	int year, month, day, hour, minute, second;
-	int retVal = getTime(year, month, day, hour, minute, second);
-	if (retVal == 0) {
-		return hour;
-	}
-	return -1;
-}
-
-int Rtc::getMinutes() {
-	int year, month, day, hour, minute, second;
-	int retVal = getTime(year, month, day, hour, minute, second);
-	if (retVal == 0) {
-		return minute;
-	}
-	return -1;
-}
-
-int Rtc::getSeconds() {
-	int year, month, day, hour, minute, second;
-	int retVal = getTime(year, month, day, hour, minute, second);
-	if (retVal == 0) {
-		return second;
-	}
-	return -1;
-}
+int Rtc::getYear()       { return getField(0); }
+int Rtc::getMonth()      { return getField(1); }
+int Rtc::getDayOfMonth() { return getField(2); }
+int Rtc::getHour()       { return getField(3); }
+int Rtc::getMinutes()    { return getField(4); }
+int Rtc::getSeconds()    { return getField(5); }
 
 #if !defined(CONFIG_COUNTER_NRF_RTC) // For boards with a dedicated RTC peripheral/driver, we use
 									 // the Zephyr RTC

@@ -34,6 +34,16 @@ using namespace zephyr::arduino;
 
 namespace {
 
+template <size_t N>
+size_t pin_index_of(const pin_size_t (&pins)[N], pin_size_t pinNumber) {
+	for (size_t i = 0; i < N; i++) {
+		if (pins[i] == pinNumber) {
+			return i;
+		}
+	}
+	return (size_t)-1;
+}
+
 #ifdef CONFIG_PWM
 
 const struct pwm_dt_spec arduino_pwm[] = {
@@ -44,12 +54,7 @@ const pin_size_t arduino_pwm_pins[] = {
 	DT_FOREACH_PROP_ELEM(DT_PATH(zephyr_user), pwm_pin_gpios, PWM_PINS)};
 
 size_t pwm_pin_index(pin_size_t pinNumber) {
-	for (size_t i = 0; i < ARRAY_SIZE(arduino_pwm_pins); i++) {
-		if (arduino_pwm_pins[i] == pinNumber) {
-			return i;
-		}
-	}
-	return (size_t)-1;
+	return pin_index_of(arduino_pwm_pins, pinNumber);
 }
 
 #endif // CONFIG_PWM
@@ -67,12 +72,7 @@ struct adc_channel_cfg channel_cfg[] = {
 	DT_FOREACH_PROP_ELEM(DT_PATH(zephyr_user), io_channels, ADC_CH_CFG)};
 
 size_t analog_pin_index(pin_size_t pinNumber) {
-	for (size_t i = 0; i < ARRAY_SIZE(arduino_analog_pins); i++) {
-		if (arduino_analog_pins[i] == pinNumber) {
-			return i;
-		}
-	}
-	return (size_t)-1;
+	return pin_index_of(arduino_analog_pins, pinNumber);
 }
 
 #endif // CONFIG_ADC
