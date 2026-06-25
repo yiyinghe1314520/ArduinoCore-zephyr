@@ -113,7 +113,7 @@ func main() {
 	hash := inputHash
 	for len(hash) >= 7 {
 		filename := fmt.Sprintf("ArduinoCore-zephyr-%s.tar.bz2", hash)
-		url := fmt.Sprintf("http://downloads.arduino.cc/cores/zephyr/%s", filename)
+		url := fmt.Sprintf("https://downloads.arduino.cc/cores/zephyr/%s", filename)
 		fmt.Println("Trying URL:", url)
 		// Download the zip file from the URL
 

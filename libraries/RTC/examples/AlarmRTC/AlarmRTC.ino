@@ -13,12 +13,12 @@
 
 Rtc rtc;
 
-char printBuffer[30]; // declare a buffer of large enough size for the message we want to display
+char printBuffer[32];
 int year, month, day, hour, minute, second;
 
 void onAlarm(void *user_data) {
-    char printBuffer[40];
-    sprintf(printBuffer, "Alarm went off! Message: %s\n", (char *)user_data);
+    char printBuffer[64];
+    snprintf(printBuffer, sizeof(printBuffer), "Alarm went off! Message: %s\n", (char *)user_data);
     Serial.println(printBuffer);
 }
 
@@ -42,7 +42,7 @@ void setup() {
         rtc.setTime(2025, 10, 21, 12, 0, 0);
     }
 
-    sprintf(printBuffer, "Current Time: %04d-%02d-%02d %02d:%02d:%02d\n", year, month, day, hour, minute, second);
+    snprintf(printBuffer, sizeof(printBuffer), "Current Time: %04d-%02d-%02d %02d:%02d:%02d\n", year, month, day, hour, minute, second);
     Serial.println(printBuffer);
 
     // Set alarm 10 seconds into the future
@@ -56,20 +56,20 @@ void setup() {
     // The method also allows for registering a function callback which will be called when the alarm sets off and a display message which will be shown in the console
     ret = rtc.setAlarm(year, month, day, hour, minute, second, onAlarm, (void *)"Wake up!!!");
     if (ret == 0) {
-        sprintf(printBuffer, "Alarm set for: %02d:%02d:%02d\n", hour, minute, second);
+        snprintf(printBuffer, sizeof(printBuffer), "Alarm set for: %02d:%02d:%02d\n", hour, minute, second);
         Serial.println(printBuffer);
     } else {
-        sprintf(printBuffer, "Failed to set alarm (%d)\n", ret);
+        snprintf(printBuffer, sizeof(printBuffer), "Failed to set alarm (%d)\n", ret);
         Serial.println(printBuffer);
     }
 }
 
 void loop() {
-    char printBuffer[30]; // declare a buffer of large enough size for the message we want to display
+    char printBuffer[32];
     int y, m, d, h, min, s;
     rtc.getTime(y, m, d, h, min, s);
     // Because the print() and println() functions do not support formatted output directly, we can use this trick to prepare a buffer with the string we want to show
-    sprintf(printBuffer, "Time is: %04d-%02d-%02d %02d:%02d:%02d", y, m, d, h, min, s);
+    snprintf(printBuffer, sizeof(printBuffer), "Time is: %04d-%02d-%02d %02d:%02d:%02d", y, m, d, h, min, s);
     Serial.println(printBuffer);
     delay(1000);
 }

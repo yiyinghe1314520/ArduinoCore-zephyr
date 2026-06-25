@@ -73,7 +73,10 @@ class LoaderEntry:
                     elif val=='y':
                         configs[sym] = 1
                     else:
-                        configs[sym] = eval(val)
+                        try:
+                            configs[sym] = int(val, 0)
+                        except ValueError:
+                            configs[sym] = val
                 return configs
         except Exception as e:
             return {}
