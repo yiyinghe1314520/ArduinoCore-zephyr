@@ -224,6 +224,9 @@ public:
 
 		// Build sequential tag list
 		tag_count = tag - CA_CERTIFICATE_TAG_BASE;
+		if (tag_count > (int)(sizeof(sec_tag_opt) / sizeof(sec_tag_opt[0]))) {
+			goto exit;
+		}
 		for (int i = 0; i < tag_count; i++) {
 			sec_tag_opt[i] = CA_CERTIFICATE_TAG_BASE + i;
 		}
