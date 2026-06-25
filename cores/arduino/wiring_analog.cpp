@@ -6,8 +6,11 @@
  */
 
 #include <Arduino.h>
+#include <zephyr/logging/log.h>
 #include <zephyrPinctrl.h>
 #include "wiring_private.h"
+
+LOG_MODULE_REGISTER(arduino_analog, CONFIG_LOG_DEFAULT_LEVEL);
 
 using namespace zephyr::arduino;
 
@@ -133,6 +136,7 @@ void analogWrite(pin_size_t pinNumber, int value) {
 										 state_pin_index_from_spec_index(arduino_pwm, idx));
 
 	if (!pwm_is_ready_dt(&arduino_pwm[idx])) {
+		LOG_WRN("PWM device not ready for pin %u, falling back to GPIO", pinNumber);
 		pinMode(pinNumber, OUTPUT);
 		digitalWrite(pinNumber, value > digitalThreshold ? HIGH : LOW);
 		return;
@@ -146,7 +150,10 @@ void analogWrite(pin_size_t pinNumber, int value) {
 	 * A duty ratio determines by the period value defined in dts
 	 * and the value arguments. So usually the period value sets as 255.
 	 */
-	(void)pwm_set_pulse_dt(&arduino_pwm[idx], pulse);
+	int ret = pwm_set_pulse_dt(&arduino_pwm[idx], pulse);
+	if (ret < 0) {
+		LOG_ERR("pwm_set_pulse_dt failed for pin %u: %d", pinNumber, ret);
+	}
 }
 
 #endif
@@ -174,7 +181,11 @@ void analogWrite(enum dacPins dacName, int value) {
 	const int max_dac_value = BIT(dac_ch_cfg[dacName].resolution) - 1;
 	const uint32_t output = map(value, 0, maxInput, 0, max_dac_value);
 
-	(void)dac_write_value(dac_dev, dac_ch_cfg[dacName].channel_id, output);
+	ret = dac_write_value(dac_dev, dac_ch_cfg[dacName].channel_id, output);
+	if (ret != 0) {
+		LOG_ERR("dac_write_value failed for channel %u: %d",
+				dac_ch_cfg[dacName].channel_id, ret);
+	}
 #else
 	ARG_UNUSED(dacName);
 	ARG_UNUSED(value);

@@ -6,7 +6,10 @@
 
 #include <Wire.h>
 #include <stddef.h>
+#include <zephyr/logging/log.h>
 #include <zephyr/sys/util_macro.h>
+
+LOG_MODULE_REGISTER(arduino_wire, CONFIG_LOG_DEFAULT_LEVEL);
 
 // Helper function to get ZephyrI2C instance from config pointer.
 static arduino::ZephyrI2C *getInstance(struct i2c_target_config *config) {
@@ -69,8 +72,10 @@ void arduino::ZephyrI2C::begin(uint8_t slaveAddr) {
 	i2c_cfg.address = slaveAddr;
 	i2c_cfg.callbacks = &target_callbacks;
 
-	// Register I2C target
-	i2c_target_register(i2c_dev, &i2c_cfg);
+	int ret = i2c_target_register(i2c_dev, &i2c_cfg);
+	if (ret < 0) {
+		LOG_ERR("i2c_target_register failed: %d", ret);
+	}
 }
 
 void arduino::ZephyrI2C::end() {
@@ -97,7 +102,10 @@ void arduino::ZephyrI2C::setClock(uint32_t freq) {
 		speed = I2C_SPEED_STANDARD;
 	}
 
-	i2c_configure(i2c_dev, I2C_SPEED_SET(speed) | I2C_MODE_CONTROLLER);
+	int ret = i2c_configure(i2c_dev, I2C_SPEED_SET(speed) | I2C_MODE_CONTROLLER);
+	if (ret < 0) {
+		LOG_ERR("i2c_configure failed: %d", ret);
+	}
 }
 
 void arduino::ZephyrI2C::beginTransmission(uint8_t address) {

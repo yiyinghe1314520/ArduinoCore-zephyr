@@ -26,8 +26,11 @@
 #include <zephyr/drivers/pwm.h>
 #include <zephyr/drivers/video.h>
 #include <zephyr/drivers/video-controls.h>
+#include <zephyr/logging/log.h>
 #include <zephyrClockInit.hpp>
 #include <zephyrPinctrl.h>
+
+LOG_MODULE_REGISTER(arduino_camera, CONFIG_LOG_DEFAULT_LEVEL);
 
 #if !DT_HAS_CHOSEN(zephyr_camera)
 #error "zephyr,camera node is not defined in devicetree"
@@ -133,10 +136,14 @@ bool Camera::begin(uint32_t width, uint32_t height, uint32_t pixformat, bool byt
 		this->vbuf[i] = video_buffer_aligned_alloc(fmt.pitch * fmt.height,
 												   CONFIG_VIDEO_BUFFER_POOL_ALIGN, K_FOREVER);
 		if (this->vbuf[i] == NULL) {
-			Serial.println("Failed to allocate video buffers");
+			LOG_ERR("Failed to allocate video buffer %zu", i);
 			return false;
 		}
-		video_enqueue(this->vdev, this->vbuf[i]);
+		int ret = video_enqueue(this->vdev, this->vbuf[i]);
+		if (ret < 0) {
+			LOG_ERR("video_enqueue failed for buffer %zu: %d", i, ret);
+			return false;
+		}
 	}
 
 	// Start video capture

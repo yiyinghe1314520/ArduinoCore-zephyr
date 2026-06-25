@@ -7,18 +7,25 @@
 #include "SocketHelpers.h"
 
 #include <zephyr/logging/log.h>
-LOG_MODULE_DECLARE(sketch, LOG_LEVEL_NONE);
+LOG_MODULE_REGISTER(arduino_network, CONFIG_LOG_DEFAULT_LEVEL);
 
 int NetworkInterface::dhcp() {
+	int ret;
+
 	// If dhcp was never started on this interface, start it, otherwise restart it, so that we force
 	// to ask the dhcp server for a new lease
 	if (netif->config.dhcpv4.state == NET_DHCPV4_DISABLED) {
-		net_dhcpv4_start(netif);
+		ret = net_dhcpv4_start(netif);
 	} else {
-		net_dhcpv4_restart(netif);
+		ret = net_dhcpv4_restart(netif);
 	}
 
-	LOG_INF("DHCPv4 started...\n");
+	if (ret < 0) {
+		LOG_ERR("DHCPv4 start/restart failed: %d", ret);
+		return ret;
+	}
+
+	LOG_INF("DHCPv4 started...");
 
 	return 0;
 }
@@ -93,21 +100,31 @@ void NetworkInterface::setMACAddress(const uint8_t *mac) {
 		return;
 	}
 
-	net_if_down(netif); // Ensure the interface is down before changing the MAC address
+	int ret = net_if_down(netif);
+	if (ret < 0) {
+		LOG_ERR("net_if_down failed: %d", ret);
+	}
 
-	int ret = net_mgmt(NET_REQUEST_ETHERNET_SET_MAC_ADDRESS, netif, &params, sizeof(params));
+	ret = net_mgmt(NET_REQUEST_ETHERNET_SET_MAC_ADDRESS, netif, &params, sizeof(params));
 	if (ret != 0) {
 		LOG_ERR("Failed to set MAC address via net_mgmt, ret=%d", ret);
 	} else {
 		LOG_INF("MAC address set successfully via net_mgmt");
 	}
 
-	net_if_up(netif); // Bring the interface back up after changing the MAC address
+	ret = net_if_up(netif);
+	if (ret < 0) {
+		LOG_ERR("net_if_up failed: %d", ret);
+	}
 }
 
 int NetworkInterface::begin(bool blocking, uint64_t additional_event_mask) {
 	if (!net_if_is_up(netif)) {
-		net_if_up(netif);
+		int up_ret = net_if_up(netif);
+		if (up_ret < 0) {
+			LOG_ERR("net_if_up failed: %d", up_ret);
+			return 0;
+		}
 	}
 
 	dhcp();
