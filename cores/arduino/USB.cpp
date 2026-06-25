@@ -7,8 +7,11 @@
 #include <zephyr/devicetree.h>
 #include <zephyr/drivers/uart.h>
 #include <zephyr/drivers/uart/cdc_acm.h>
+#include <zephyr/logging/log.h>
 #include <zephyr/usb/usb_device.h>
 #include <SerialUSB.h>
+
+LOG_MODULE_REGISTER(arduino_usb, CONFIG_LOG_DEFAULT_LEVEL);
 
 #if ZARD_FIRST_SERIAL_IS_SERIALUSB
 const struct device *const usb_dev =
@@ -71,15 +74,24 @@ int arduino::SerialUSB_::enable_usb_device_next(void) {
 
 void arduino::SerialUSB_::begin(unsigned long baudrate, uint16_t config) {
 	if (!started) {
+		int ret;
 #ifndef CONFIG_USB_DEVICE_STACK_NEXT
-		usb_enable(NULL);
+		ret = usb_enable(NULL);
+		if (ret < 0) {
+			LOG_ERR("usb_enable failed: %d", ret);
+			return;
+		}
 #ifndef CONFIG_CDC_ACM_DTE_RATE_CALLBACK_SUPPORT
 #warning "Can't read CDC baud change, please enable CONFIG_CDC_ACM_DTE_RATE_CALLBACK_SUPPORT"
 #else
 		cdc_acm_dte_rate_callback_set(usb_dev, SerialUSB_::baudChangeHandler);
 #endif
 #else
-		enable_usb_device_next();
+		ret = enable_usb_device_next();
+		if (ret < 0) {
+			LOG_ERR("enable_usb_device_next failed: %d", ret);
+			return;
+		}
 #endif
 		ZephyrSerial::begin(baudrate, config);
 		started = true;

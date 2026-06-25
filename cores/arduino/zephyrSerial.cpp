@@ -7,10 +7,13 @@
 
 #include <zephyr/devicetree.h>
 #include <zephyr/drivers/uart.h>
+#include <zephyr/logging/log.h>
 
 #include <api/HardwareSerial.h>
 #include <zephyrSerial.h>
 #include <Arduino.h>
+
+LOG_MODULE_REGISTER(arduino_serial, CONFIG_LOG_DEFAULT_LEVEL);
 
 namespace {
 
@@ -65,8 +68,17 @@ void arduino::ZephyrSerial::begin(unsigned long baud, uint16_t conf) {
 	 */
 	(void)zephyr::arduino::init_dev_apply_pinctrl(uart);
 
-	uart_configure(uart, &config);
-	uart_irq_callback_user_data_set(uart, arduino::ZephyrSerial::IrqDispatch, this);
+	int ret = uart_configure(uart, &config);
+	if (ret < 0) {
+		LOG_ERR("uart_configure failed: %d", ret);
+		return;
+	}
+
+	ret = uart_irq_callback_user_data_set(uart, arduino::ZephyrSerial::IrqDispatch, this);
+	if (ret < 0) {
+		LOG_ERR("uart_irq_callback_user_data_set failed: %d", ret);
+		return;
+	}
 	k_sem_take(&rx.sem, K_FOREVER);
 	ring_buf_reset(&rx.ringbuf);
 	k_sem_give(&rx.sem);

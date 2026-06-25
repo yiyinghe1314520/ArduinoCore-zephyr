@@ -6,7 +6,10 @@
  */
 
 #include <Arduino.h>
+#include <zephyr/logging/log.h>
 #include "wiring_private.h"
+
+LOG_MODULE_REGISTER(arduino_interrupts, CONFIG_LOG_DEFAULT_LEVEL);
 
 using namespace zephyr::arduino;
 
@@ -113,16 +116,28 @@ void attachInterrupt(pin_size_t pinNumber, voidFuncPtr callback, PinStatus pinSt
 	}
 
 	pcb = find_gpio_port_callback(arduino_pins[pinNumber].port);
-	__ASSERT(pcb != nullptr, "gpio_port_callback not found");
+	if (pcb == nullptr) {
+		LOG_ERR("gpio_port_callback not found for pin %u", pinNumber);
+		return;
+	}
 
 	pcb->pins |= BIT(arduino_pins[pinNumber].pin);
 	setInterruptHandler(pinNumber, callback);
 	enableInterrupt(pinNumber);
 
-	gpio_pin_interrupt_configure(arduino_pins[pinNumber].port, arduino_pins[pinNumber].pin,
-								 intmode);
+	int ret = gpio_pin_interrupt_configure(arduino_pins[pinNumber].port,
+										   arduino_pins[pinNumber].pin, intmode);
+	if (ret < 0) {
+		LOG_ERR("gpio_pin_interrupt_configure failed for pin %u: %d", pinNumber, ret);
+		return;
+	}
+
 	gpio_init_callback(&pcb->callback, handleGpioCallback, pcb->pins);
-	gpio_add_callback(arduino_pins[pinNumber].port, &pcb->callback);
+
+	ret = gpio_add_callback(arduino_pins[pinNumber].port, &pcb->callback);
+	if (ret < 0) {
+		LOG_ERR("gpio_add_callback failed for pin %u: %d", pinNumber, ret);
+	}
 }
 
 void detachInterrupt(pin_size_t pinNumber) {

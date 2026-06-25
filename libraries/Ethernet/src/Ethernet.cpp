@@ -8,8 +8,11 @@
 #include <zephyr/device.h>
 #include <zephyr/devicetree.h>
 #include <zephyr/drivers/pwm.h>
+#include <zephyr/logging/log.h>
 #include <zephyrClockInit.hpp>
 #include <zephyrPinctrl.h>
+
+LOG_MODULE_REGISTER(arduino_ethernet, CONFIG_LOG_DEFAULT_LEVEL);
 
 #if DT_HAS_COMPAT_STATUS_OKAY(ethernet_phy)
 #define ETH_PHY_NODE DT_INST(0, ethernet_phy)
@@ -70,7 +73,11 @@ int EthernetClass::begin(uint8_t *mac, IPAddress ip, IPAddress dns, IPAddress ga
 	setMACAddress(mac);
 	config(ip, dns, gateway, subnet);
 	if (!net_if_is_up(netif)) {
-		net_if_up(netif);
+		int up_ret = net_if_up(netif);
+		if (up_ret < 0) {
+			LOG_ERR("net_if_up failed: %d", up_ret);
+			return 0;
+		}
 	}
 	return 1;
 }

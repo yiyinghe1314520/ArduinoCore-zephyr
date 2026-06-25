@@ -12,6 +12,8 @@
 #include <zephyr/drivers/counter.h>
 #include <stdio.h>
 
+LOG_MODULE_REGISTER(arduino_rtc, CONFIG_LOG_DEFAULT_LEVEL);
+
 Rtc::~Rtc() {
 }
 
@@ -192,12 +194,16 @@ Rtc::Rtc() {
  */
 bool Rtc::begin() {
 	if (!device_is_ready(rtc_dev)) {
-		printk("RTC:: not ready\n");
+		LOG_ERR("RTC device not ready");
 		return false;
 	}
 
 	// Register the alarm callback (even if not active yet)
-	rtc_alarm_set_callback(rtc_dev, alarmId, Rtc::alarmCallbackWrapper, this);
+	int ret = rtc_alarm_set_callback(rtc_dev, alarmId, Rtc::alarmCallbackWrapper, this);
+	if (ret < 0) {
+		LOG_ERR("rtc_alarm_set_callback failed: %d", ret);
+		return false;
+	}
 
 	return true;
 }

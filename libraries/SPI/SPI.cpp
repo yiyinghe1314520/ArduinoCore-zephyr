@@ -6,6 +6,9 @@
 
 #include "SPI.h"
 #include <zephyr/kernel.h>
+#include <zephyr/logging/log.h>
+
+LOG_MODULE_REGISTER(arduino_spi, CONFIG_LOG_DEFAULT_LEVEL);
 
 arduino::ZephyrSPI::ZephyrSPI(const struct device *spi) : spi_dev(spi) {
 }
@@ -28,7 +31,9 @@ uint16_t arduino::ZephyrSPI::transfer16(uint16_t data) {
 
 void arduino::ZephyrSPI::transfer(void *buf, size_t count) {
 	int ret = transfer(buf, count, &config);
-	(void)ret;
+	if (ret < 0) {
+		LOG_ERR("SPI transfer failed: %d", ret);
+	}
 }
 
 int arduino::ZephyrSPI::transfer(void *buf, size_t len, const struct spi_config *config) {
