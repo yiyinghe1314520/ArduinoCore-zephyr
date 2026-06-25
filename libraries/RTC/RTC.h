@@ -306,6 +306,12 @@ public:
 	int getCalibration(int32_t &calibration);
 
 private:
+	/** @brief Sets a single time field after range-checking. */
+	bool setField(int value, int minVal, int maxVal, int fieldIdx);
+
+	/** @brief Gets a single time field by index (0=year..5=second). */
+	int getField(int fieldIdx);
+
 	RtcAlarmCallback userAlarmCallback = nullptr; /**< User-registered alarm callback. */
 	void *userAlarmCallbackData = nullptr;        /**< User data for alarm callback. */
 

@@ -7,6 +7,7 @@
 #include <CAN.h>
 #include <string.h>
 #include <zephyr/sys/util_macro.h>
+#include <zephyrInstanceMacros.h>
 
 /* -------------------------------------------------------------------------- */
 /*  Arduino CAN implementation                                                */
@@ -312,24 +313,11 @@ template bool arduino::ZephyrCAN::_read_impl<arduino::CanFDMsg>(arduino::CanFDMs
 #if DT_NODE_HAS_PROP(DT_PATH(zephyr_user), cans)
 
 #if (DT_PROP_LEN(DT_PATH(zephyr_user), cans) > 1)
-
-#define ARDUINO_CAN_DEFINED_0 1
-#define DECL_CAN_0(n, p, i)   arduino::ZephyrCAN CAN(DEVICE_DT_GET(DT_PHANDLE_BY_IDX(n, p, i)));
-#define DECL_CAN_N(n, p, i)   arduino::ZephyrCAN CAN##i(DEVICE_DT_GET(DT_PHANDLE_BY_IDX(n, p, i)));
-#define DECLARE_CAN_N(n, p, i)                                                                     \
-	COND_CODE_1(ARDUINO_CAN_DEFINED_##i, (DECL_CAN_0(n, p, i)), (DECL_CAN_N(n, p, i)))
-
-DT_FOREACH_PROP_ELEM(DT_PATH(zephyr_user), cans, DECLARE_CAN_N)
-
-#undef DECLARE_CAN_N
-#undef DECL_CAN_N
-#undef DECL_CAN_0
-#undef ARDUINO_CAN_DEFINED_0
-
+#define _ZARD_INST_DEFINED_0 1
+DT_FOREACH_PROP_ELEM_VARGS(DT_PATH(zephyr_user), cans, ZARD_DT_INST_DEFINE, arduino::ZephyrCAN, CAN)
+#undef _ZARD_INST_DEFINED_0
 #elif (DT_PROP_LEN(DT_PATH(zephyr_user), cans) == 1)
-
 arduino::ZephyrCAN CAN(DEVICE_DT_GET(DT_PHANDLE_BY_IDX(DT_PATH(zephyr_user), cans, 0)));
-
 #endif /* DT_PROP_LEN */
 
 #else

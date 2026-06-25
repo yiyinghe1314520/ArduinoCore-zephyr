@@ -11,6 +11,7 @@
 #include <zephyr/kernel.h>
 #include <api/HardwareCAN.h>
 #include <zephyrPinctrl.h>
+#include <zephyrInstanceMacros.h>
 
 namespace arduino {
 
@@ -189,27 +190,11 @@ using CanFDMsg = arduino::CanFDMsg;
 /* ---- Global object declarations ------------------------------------------ */
 
 #if DT_NODE_HAS_PROP(DT_PATH(zephyr_user), cans) && (DT_PROP_LEN(DT_PATH(zephyr_user), cans) > 1)
-
-#define ARDUINO_CAN_DEFINED_0 1
-#define DECL_EXTERN_CAN_0(i)  extern arduino::ZephyrCAN CAN;
-#define DECL_EXTERN_CAN_N(i)  extern arduino::ZephyrCAN CAN##i;
-#define DECLARE_EXTERN_CAN_N(n, p, i)                                                              \
-	COND_CODE_1(ARDUINO_CAN_DEFINED_##i,                                   \
-		    (DECL_EXTERN_CAN_0(i)), (DECL_EXTERN_CAN_N(i)))
-
-DT_FOREACH_PROP_ELEM(DT_PATH(zephyr_user), cans, DECLARE_EXTERN_CAN_N)
-
-#undef DECLARE_EXTERN_CAN_N
-#undef DECL_EXTERN_CAN_N
-#undef DECL_EXTERN_CAN_0
-#undef ARDUINO_CAN_DEFINED_0
-
+#define _ZARD_INST_DEFINED_0 1
+DT_FOREACH_PROP_ELEM_VARGS(DT_PATH(zephyr_user), cans, ZARD_DT_INST_EXTERN, arduino::ZephyrCAN, CAN)
+#undef _ZARD_INST_DEFINED_0
 #elif DT_NODE_HAS_PROP(DT_PATH(zephyr_user), cans)
-
 extern arduino::ZephyrCAN CAN;
-
 #else
-
 #error "CAN library requires zephyr,user.cans in devicetree"
-
 #endif /* DT_NODE_HAS_PROP(zephyr_user, cans) */
